@@ -12,14 +12,14 @@ export async function getNumeros(token) {
   return res.json();
 }
 
-export async function addNumero(numero, token, colaborador) {
+export async function addNumero(numero, token, colaborador, nivel_fluxo) {
   const res = await fetch(`${API}/api/numeros`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`,
     },
-    body: JSON.stringify({ numero, colaborador }),
+    body: JSON.stringify({ numero, colaborador, nivel_fluxo }),
   });
   if (!res.ok) throw new Error('Erro ao adicionar');
   return res.json();
@@ -94,14 +94,14 @@ export async function getNumerosBolsa(token) {
   return res.json();
 }
 
-export async function addNumeroBolsa(numero, token, colaborador) {
+export async function addNumeroBolsa(numero, token, colaborador, nivel_fluxo) {
   const res = await fetch(`${API}/api/numeros-bolsa`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`,
     },
-    body: JSON.stringify({ numero, colaborador }),
+    body: JSON.stringify({ numero, colaborador, nivel_fluxo }),
   });
   if (!res.ok) throw new Error('Erro ao adicionar');
   return res.json();
@@ -176,14 +176,14 @@ export async function getNumerosBolsaFamilia(token) {
   return res.json();
 }
 
-export async function addNumeroBolsaFamilia(numero, token, colaborador) {
+export async function addNumeroBolsaFamilia(numero, token, colaborador, nivel_fluxo) {
   const res = await fetch(`${API}/api/numeros-bolsa-familia`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`,
     },
-    body: JSON.stringify({ numero, colaborador }),
+    body: JSON.stringify({ numero, colaborador, nivel_fluxo }),
   });
   if (!res.ok) throw new Error('Erro ao adicionar');
   return res.json();
@@ -237,14 +237,14 @@ export async function getNumerosRenegociacao(token) {
   return res.json();
 }
 
-export async function addNumeroRenegociacao(numero, token, colaborador) {
+export async function addNumeroRenegociacao(numero, token, colaborador, nivel_fluxo) {
   const res = await fetch(`${API}/api/numeros-renegociacao`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`,
     },
-    body: JSON.stringify({ numero, colaborador }),
+    body: JSON.stringify({ numero, colaborador, nivel_fluxo }),
   });
   if (!res.ok) throw new Error('Erro ao adicionar');
   return res.json();
@@ -297,14 +297,14 @@ export async function getNumerosInss(token) {
   return res.json();
 }
 
-export async function addNumeroInss(numero, token, colaborador) {
+export async function addNumeroInss(numero, token, colaborador, nivel_fluxo) {
   const res = await fetch(`${API}/api/numeros-inss`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`,
     },
-    body: JSON.stringify({ numero, colaborador }),
+    body: JSON.stringify({ numero, colaborador, nivel_fluxo }),
   });
   if (!res.ok) throw new Error('Erro ao adicionar número do INSS');
   return res.json();

@@ -23,7 +23,7 @@ module.exports = async function handler(req, res) {
     // Usa a mesma fila de números do Bolsa Família padrão
     const { data: numeros, error } = await supabase
       .from('numeros_bolsa_familia')
-      .select('id, numero')
+      .select('*')
       .neq('ativo', false);
 
     if (error) throw error;

@@ -45,11 +45,17 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'PATCH') {
-      const { ativo, colaborador } = req.body;
+      const { ativo, colaborador, nivel_fluxo } = req.body;
       const updates = {};
       if (ativo !== undefined) updates.ativo = ativo;
       if (colaborador !== undefined) {
         updates.colaborador = (colaborador && typeof colaborador === 'string' && colaborador.trim()) ? colaborador.trim() : null;
+      }
+      if (nivel_fluxo !== undefined) {
+        const parsed = parseInt(nivel_fluxo, 10);
+        if (!isNaN(parsed) && parsed >= 1 && parsed <= 10) {
+          updates.nivel_fluxo = parsed;
+        }
       }
 
       if (Object.keys(updates).length === 0) {
@@ -78,10 +84,12 @@ module.exports = async function handler(req, res) {
       }
 
       let acaoLog = 'atualizou';
-      if (ativo !== undefined && colaborador === undefined) {
+      if (ativo !== undefined && colaborador === undefined && nivel_fluxo === undefined) {
         acaoLog = ativo ? 'ativou' : 'pausou';
       } else if (colaborador !== undefined && ativo === undefined) {
         acaoLog = updates.colaborador ? `atribuiu a ${updates.colaborador}` : 'removeu colaborador de';
+      } else if (updates.nivel_fluxo !== undefined) {
+        acaoLog = `alterou nível de fluxo para ${updates.nivel_fluxo}`;
       }
 
       await supabase.from('activity_log').insert({

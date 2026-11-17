@@ -99,7 +99,7 @@ module.exports = async function handler(req, res) {
     // 3. Buscar números ativos da tabela correspondente ao produto
     const { data: numeros, error } = await supabase
       .from(tabelaAlvo)
-      .select('id, numero')
+      .select('*')
       .neq('ativo', false);
 
     if (error || !numeros || numeros.length === 0) {

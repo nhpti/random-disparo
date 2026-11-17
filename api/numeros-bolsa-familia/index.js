@@ -16,7 +16,7 @@ module.exports = async function handler(req, res) {
     if (role !== 'admin' && role !== 'operador') return res.status(403).json({ error: 'Sem permissão para esta ação.' });
 
     try {
-      const { numero, colaborador } = req.body;
+      const { numero, colaborador, nivel_fluxo } = req.body;
       if (!numero || !numero.trim()) {
         return res.status(400).json({ error: 'Número é obrigatório' });
       }
@@ -25,6 +25,12 @@ module.exports = async function handler(req, res) {
       if (colaborador !== undefined && colaborador !== null && colaborador.trim()) {
         insertData.colaborador = colaborador.trim();
       }
+      if (nivel_fluxo !== undefined && nivel_fluxo !== null) {
+        const parsed = parseInt(nivel_fluxo, 10);
+        if (!isNaN(parsed) && parsed >= 1 && parsed <= 10) {
+          insertData.nivel_fluxo = parsed;
+        }
+      }
 
       let { data, error } = await supabase
         .from('numeros_bolsa_familia')
@@ -32,7 +38,7 @@ module.exports = async function handler(req, res) {
         .select()
         .single();
 
-      if (error && error.message && error.message.includes('colaborador')) {
+      if (error && error.message && (error.message.includes('colaborador') || error.message.includes('nivel_fluxo'))) {
         const fallbackRes = await supabase
           .from('numeros_bolsa_familia')
           .insert({ numero: numero.trim() })

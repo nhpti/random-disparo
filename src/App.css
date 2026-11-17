@@ -3931,7 +3931,8 @@ body.light .top-bar {
   }
 
   .input-num-field,
-  .input-colab-field {
+  .input-colab-field,
+  .select-nivel-fluxo-input {
     width: 100%;
   }
 
@@ -3946,4 +3947,161 @@ body.light .top-bar {
     justify-content: flex-start;
   }
 }
+
+/* ── Barra de Ajuste Manual de Fluxo (Cadência & Aquecimento) ── */
+.input-slider-control {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 140px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+}
+
+.input-slider-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.slider-label-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.slider-card-control {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(140, 150, 170, 0.05);
+  border: 1px solid var(--border);
+}
+
+.slider-card-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.badge-nivel-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-width: 1px;
+  border-style: solid;
+  user-select: none;
+}
+
+.nivel-share-pill {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: rgba(140, 150, 170, 0.12);
+  color: var(--text-muted);
+}
+
+/* Barra Slider Nativa Estilizada */
+.range-fluxo {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 4px;
+  background: rgba(140, 150, 170, 0.25);
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.range-fluxo.range-fluxo-sm {
+  width: 95px;
+  height: 4px;
+}
+
+/* Thumbs */
+.range-fluxo::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease;
+}
+
+.range-fluxo:hover::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+
+.range-fluxo::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease;
+}
+
+.range-fluxo:hover::-moz-range-thumb {
+  transform: scale(1.25);
+}
+
+/* Cores por Nível */
+.nivel-badge-1 {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+.range-fluxo-1::-webkit-slider-thumb { background: #ef4444; }
+.range-fluxo-1::-moz-range-thumb { background: #ef4444; }
+
+.nivel-badge-2 {
+  background: rgba(249, 115, 22, 0.12);
+  color: #f97316;
+  border-color: rgba(249, 115, 22, 0.35);
+}
+.range-fluxo-2::-webkit-slider-thumb { background: #f97316; }
+.range-fluxo-2::-moz-range-thumb { background: #f97316; }
+
+.nivel-badge-3 {
+  background: rgba(234, 179, 8, 0.12);
+  color: #eab308;
+  border-color: rgba(234, 179, 8, 0.35);
+}
+.range-fluxo-3::-webkit-slider-thumb { background: #eab308; }
+.range-fluxo-3::-moz-range-thumb { background: #eab308; }
+
+.nivel-badge-4 {
+  background: rgba(34, 197, 94, 0.12);
+  color: #22c55e;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+.range-fluxo-4::-webkit-slider-thumb { background: #22c55e; }
+.range-fluxo-4::-moz-range-thumb { background: #22c55e; }
+
+.nivel-badge-5 {
+  background: rgba(99, 102, 241, 0.12);
+  color: #6366f1;
+  border-color: rgba(99, 102, 241, 0.35);
+}
+.range-fluxo-5::-webkit-slider-thumb { background: #6366f1; }
+.range-fluxo-5::-moz-range-thumb { background: #6366f1; }
+
 

@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
   try {
     const { data: numeros, error } = await supabase
       .from(TABELA_NUMEROS)
-      .select('id, numero')
+      .select('*')
       .neq('ativo', false);
 
     if (error) throw error;

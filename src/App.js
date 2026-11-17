@@ -138,6 +138,7 @@ function App() {
   const [numeros, setNumeros] = useState([]);
   const [input, setInput] = useState('');
   const [inputColaborador, setInputColaborador] = useState('');
+  const [inputNivelFluxo, setInputNivelFluxo] = useState(5);
   const [vendedorFiltro, setVendedorFiltro] = useState(null);
   const [editingColabId, setEditingColabId] = useState(null);
   const [editingColabValue, setEditingColabValue] = useState('');
@@ -198,6 +199,7 @@ function App() {
   const [filtroFim, setFiltroFim] = useState(hoje);
   const inputRef = useRef(null);
   const toastTimeout = useRef(null);
+  const nivelTimeoutsRef = useRef({});
   const produtoRef = useRef(produto);
   produtoRef.current = produto;
 
@@ -634,6 +636,7 @@ function App() {
     setRealtimeData(null);
     setActiveTab('painel');
     setInputColaborador('');
+    setInputNivelFluxo(5);
     setVendedorFiltro(null);
     setEditingColabId(null);
     setEditingColabValue('');
@@ -645,16 +648,48 @@ function App() {
     if (!value || !config) return;
     const colabValue = inputColaborador.trim();
     try {
-      await config.apiAdd(value, getAccessToken(), colabValue || null);
+      await config.apiAdd(value, getAccessToken(), colabValue || null, inputNivelFluxo);
       setInput('');
       setInputColaborador('');
-      showToast(`Número ${formatarNumero(value)} adicionado!`);
+      setInputNivelFluxo(5);
+      showToast(`Número ${formatarNumero(value)} adicionado (Nv. ${inputNivelFluxo})!`);
       fetchData();
       inputRef.current?.focus();
     } catch (err) {
       showToast('Erro ao adicionar número.', 'error');
       console.error(err);
     }
+  };
+
+  const commitNivelFluxo = async (id, nivel) => {
+    if (!config) return;
+    try {
+      await config.apiUpdate(id, { nivel_fluxo: nivel }, getAccessToken());
+      // Não chamamos fetchData() para evitar race conditions ou fazer a barra recuar
+    } catch (err) {
+      showToast('Erro ao sincronizar nível de fluxo.', 'error');
+      console.error(err);
+      fetchData(); // Rollback apenas em caso de erro real
+    }
+  };
+
+  const handleNivelLocalChange = (id, novoNivel) => {
+    const nivel = parseInt(novoNivel, 10);
+    if (isNaN(nivel) || nivel < 1 || nivel > 10) return;
+
+    // 1. Atualização instantânea na interface (sem chamar o banco enquanto arrasta)
+    setNumeros(prev => prev.map(n => n.id === id ? { ...n, nivel_fluxo: nivel } : n));
+
+    // 2. Debounce: cancela requisição anterior enquanto o usuário ainda estiver arrastando
+    if (nivelTimeoutsRef.current[id]) {
+      clearTimeout(nivelTimeoutsRef.current[id]);
+    }
+
+    // 3. Salva após 400ms de inatividade
+    nivelTimeoutsRef.current[id] = setTimeout(() => {
+      commitNivelFluxo(id, nivel);
+      delete nivelTimeoutsRef.current[id];
+    }, 400);
   };
 
   const handleStartEditColaborador = (id, colaboradorAtual) => {
@@ -837,6 +872,13 @@ function App() {
           .filter(c => typeof c === 'string' && c.trim().length > 0)
       )
     ).sort((a, b) => a.localeCompare(b));
+  }, [numeros]);
+
+  // ── Total de fichas ponderadas dos números ativos (para cálculo de % de tráfego) ──
+  const totalFichasAtivas = useMemo(() => {
+    return numeros
+      .filter(n => n.ativo !== false)
+      .reduce((acc, cur) => acc + (parseInt(cur.nivel_fluxo, 10) || 5), 0);
   }, [numeros]);
 
   // ── Resumo agrupado por vendedor / colaborador ──
@@ -1744,7 +1786,7 @@ function App() {
                 );
               })()}
 
-              {/* Input Area com campo de colaborador */}
+              {/* Input Area com campo de colaborador e nível de fluxo */}
               {canEdit && (
                 <div className="input-area input-area-enhanced">
                   <div className="input-field-group">
@@ -1766,6 +1808,23 @@ function App() {
                       onKeyDown={handleKeyDown}
                       className="input-colab-field"
                     />
+                    <div className="input-slider-control" title="Ajuste a barra para definir a cadência do fluxo de leads">
+                      <div className="input-slider-meta">
+                        <span className="slider-label-title">Fluxo:</span>
+                        <span className={`badge-nivel-pill nivel-badge-${inputNivelFluxo}`}>
+                          {inputNivelFluxo === 5 ? '🚀 Nv 5 (100%)' : `Nv ${inputNivelFluxo} (${inputNivelFluxo * 20}%)`}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="1"
+                        max="5"
+                        step="1"
+                        value={inputNivelFluxo}
+                        onChange={(e) => setInputNivelFluxo(Number(e.target.value))}
+                        className={`range-fluxo range-fluxo-${inputNivelFluxo}`}
+                      />
+                    </div>
                     <datalist id="colaboradores-datalist">
                       {colaboradoresExistentes.map((c) => (
                         <option key={c} value={c} />
@@ -1842,6 +1901,47 @@ function App() {
                                 {canEdit && <span className="colab-edit-icon" title="Editar">✏️</span>}
                               </span>
                             )}
+
+                            {/* Barra de Ajuste Manual de Fluxo */}
+                            {(() => {
+                              const nivelAtual = n.nivel_fluxo || 5;
+                              const sharePercent = (isAtivo && totalFichasAtivas > 0)
+                                ? ((nivelAtual / totalFichasAtivas) * 100).toFixed(1)
+                                : '0';
+                              return (
+                                <div className="slider-card-control" title={`Nível ${nivelAtual}/5: recebe cerca de ${sharePercent}% do tráfego ativo`}>
+                                  <div className="slider-card-header">
+                                    <span className={`badge-nivel-pill nivel-badge-${nivelAtual}`}>
+                                      {nivelAtual === 5 ? '🚀 Maduro' : `Nv ${nivelAtual}`}
+                                    </span>
+                                    {isAtivo && (
+                                      <span className="nivel-share-pill" title="Fatia estimada de leads">
+                                        {sharePercent}%
+                                      </span>
+                                    )}
+                                  </div>
+                                  {canEdit && (
+                                    <input
+                                      type="range"
+                                      min="1"
+                                      max="5"
+                                      step="1"
+                                      value={nivelAtual}
+                                      onChange={(e) => handleNivelLocalChange(n.id, e.target.value)}
+                                      onPointerUp={(e) => {
+                                        if (nivelTimeoutsRef.current[n.id]) {
+                                          clearTimeout(nivelTimeoutsRef.current[n.id]);
+                                          delete nivelTimeoutsRef.current[n.id];
+                                          commitNivelFluxo(n.id, Number(e.target.value));
+                                        }
+                                      }}
+                                      className={`range-fluxo range-fluxo-sm range-fluxo-${nivelAtual}`}
+                                      title="Deslize a barra para ajustar o fluxo manualmente"
+                                    />
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </div>
 
                           {/* Indicador Destacado de Leads Recebidos */}
