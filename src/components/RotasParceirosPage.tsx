@@ -356,13 +356,15 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
             <Link2 className="w-5 h-5" />
           </div>
         }
-        maxWidth="lg"
+        maxWidth="2xl"
+        className="sm:min-h-[580px] overflow-visible"
+        bodyClassName="overflow-visible p-6 sm:p-7 space-y-5"
         footer={
           <>
             <button
               type="button"
               onClick={() => setShowModal(false)}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg cursor-pointer transition-colors"
+              className="px-5 py-2.5 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 rounded-xl cursor-pointer transition-colors"
             >
               Cancelar
             </button>
@@ -370,67 +372,72 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
               type="button"
               disabled={saving}
               onClick={handleSave}
-              className="px-5 py-2 bg-[#004BD4] hover:bg-[#0B3787] disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer transition-colors"
+              className="px-6 py-2.5 bg-[#004BD4] hover:bg-[#0B3787] disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/20 active:scale-[0.98] cursor-pointer transition-all"
             >
               {saving ? 'Salvando...' : edicaoId ? 'Salvar Alterações' : 'Criar Rota'}
             </button>
           </>
         }
       >
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            <div className="sm:col-span-5">
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                Parceiro
-              </label>
-              <input
-                type="text"
-                placeholder="Ex: João Silva"
-                value={parceiro}
-                onChange={(e) => handleMudarParceiro(e.target.value)}
-                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-[#004BD4] focus:ring-2 focus:ring-[#004BD4]/15"
-              />
-            </div>
-
-            <div className="sm:col-span-3">
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                Origem
-              </label>
-              <input
-                type="text"
-                placeholder="Ex: i8"
-                value={origem}
-                onChange={(e) => handleMudarOrigem(e.target.value)}
-                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:outline-none focus:bg-white focus:border-[#004BD4] focus:ring-2 focus:ring-[#004BD4]/15"
-              />
-            </div>
-
-            <div className="sm:col-span-4">
-              <FilterDropdown
-                label="Produto"
-                value={produto}
-                onChange={handleMudarProduto}
-                options={PRODUTO_MODAL_OPTIONS}
-                minWidth="w-full"
-              />
-            </div>
+        <div className="space-y-5">
+          {/* Campo 1: Parceiro */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+              Nome do Parceiro
+            </label>
+            <input
+              type="text"
+              placeholder="Ex: João Silva"
+              value={parceiro}
+              onChange={(e) => handleMudarParceiro(e.target.value)}
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#004BD4] focus:ring-2 focus:ring-[#004BD4]/15 transition-all"
+            />
           </div>
 
+          {/* Campo 2: Origem */}
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+              Código de Origem
+            </label>
+            <input
+              type="text"
+              placeholder="Ex: i8"
+              value={origem}
+              onChange={(e) => handleMudarOrigem(e.target.value)}
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#004BD4] focus:ring-2 focus:ring-[#004BD4]/15 transition-all"
+            />
+          </div>
+
+          {/* Campo 3: Produto / Randomizador */}
+          <div className="relative z-30">
+            <FilterDropdown
+              label="Produto / Randomizador"
+              value={produto}
+              onChange={handleMudarProduto}
+              options={PRODUTO_MODAL_OPTIONS}
+              minWidth="w-full"
+            />
+          </div>
+
+          {/* Campo 4: Template de Mensagem WhatsApp */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                 Template de Mensagem WhatsApp
               </label>
+              <span className="text-[10px] text-slate-400 font-mono">
+                &#123;origem&#125; · &#123;parceiro&#125;
+              </span>
             </div>
             <textarea
-              rows={3}
+              rows={4}
               value={template}
               onChange={(e) => {
                 setTemplateManual(true);
                 setTemplate(e.target.value);
               }}
-              placeholder="({origem}) Olá, vim através do {parceiro} e quero saber mais..."
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-[#004BD4] focus:ring-2 focus:ring-[#004BD4]/15 font-sans"
+              placeholder="({origem}) Olá, vim através do {parceiro} e quero saber mais sobre o produto..."
+              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#004BD4] focus:ring-2 focus:ring-[#004BD4]/15 font-sans transition-all leading-relaxed"
             />
           </div>
         </div>

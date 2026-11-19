@@ -96,12 +96,14 @@ export function Modal({
           MAX_WIDTH_MAP[maxWidth]
         } ${
           closing ? 'animate-fade-scale-out' : 'animate-fade-scale'
-        } flex flex-col max-h-[90vh] overflow-hidden select-text ${className}`}
+        } flex flex-col max-h-[90vh] ${
+          className.includes('overflow-') ? '' : 'overflow-hidden'
+        } select-text ${className}`}
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
       >
         {(title || showCloseButton) && (
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 rounded-t-2xl">
             <div className="flex items-center gap-3 min-w-0 pr-4">
               {icon && <div className="shrink-0">{icon}</div>}
               <div className="min-w-0">
@@ -133,10 +135,16 @@ export function Modal({
           </div>
         )}
 
-        <div className={`p-6 overflow-y-auto flex-1 ${bodyClassName}`}>{children}</div>
+        <div
+          className={`p-6 ${
+            bodyClassName.includes('overflow-') ? '' : 'overflow-y-auto'
+          } flex-1 ${bodyClassName}`}
+        >
+          {children}
+        </div>
 
         {footer && (
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
+          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0 rounded-b-2xl">
             {footer}
           </div>
         )}

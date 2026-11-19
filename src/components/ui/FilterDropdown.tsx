@@ -84,7 +84,7 @@ export function FilterDropdown({
         <div
           className={`absolute ${
             align === 'right' ? 'right-0' : 'left-0'
-          } mt-1.5 min-w-[200px] w-full max-w-[280px] bg-white border border-slate-200/90 rounded-xl shadow-xl z-50 p-1 max-h-60 overflow-y-auto no-scrollbar animate-dropdown select-none`}
+          } mt-1.5 min-w-[200px] w-full bg-white border border-slate-200/90 rounded-xl shadow-xl z-50 p-1 max-h-60 overflow-y-auto no-scrollbar animate-dropdown select-none`}
         >
           <div className="space-y-0.5">
             {options.map((opt) => {
