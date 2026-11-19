@@ -44,10 +44,10 @@ const PRODUTOS = {
     numerosPath: '/api/numeros-inss',
   },
   bolsa: {
-    nome: 'Randomizador Jeffinho',
+    nome: 'SIAPE',
     path: '/bolsa',
-    emoji: '🎯',
-    desc: 'Gerenciador de números ativos — Randomizador Jeffinho',
+    emoji: '🏢',
+    desc: 'Gerenciador de números ativos — SIAPE',
     apiGet: getNumerosBolsa,
     apiAdd: addNumeroBolsa,
     apiDel: deleteNumeroBolsa,
@@ -86,6 +86,23 @@ const PRODUTOS = {
     numerosPath: '/api/numeros-renegociacao',
   },
 };
+
+// ── Status operacionais dos telefones (7 opções com cores distintas) ──
+const STATUS_TELEFONE = [
+  { value: 'OPERANTE',  label: 'OPERANTE',  className: 'status-operante' },
+  { value: 'STAND BY',  label: 'STAND BY',  className: 'status-standby' },
+  { value: 'AQUECENDO', label: 'AQUECENDO', className: 'status-aquecendo' },
+  { value: 'ALTA',      label: 'ALTA',      className: 'status-alta' },
+  { value: 'MÉDIA',     label: 'MÉDIA',     className: 'status-media' },
+  { value: 'BAIXA',     label: 'BAIXA',     className: 'status-baixa' },
+  { value: 'BANIDO',    label: 'BANIDO',    className: 'status-banido' },
+];
+
+function getStatusMeta(status) {
+  const s = (status || 'OPERANTE').trim().toUpperCase();
+  const normalized = s === 'MEDIA' ? 'MÉDIA' : s;
+  return STATUS_TELEFONE.find((st) => st.value === normalized) || STATUS_TELEFONE[0];
+}
 
 // ── Traduzir erros do Supabase ──
 function traduzirErro(msg) {
@@ -139,7 +156,9 @@ function App() {
   const [input, setInput] = useState('');
   const [inputColaborador, setInputColaborador] = useState('');
   const [inputNivelFluxo, setInputNivelFluxo] = useState(5);
+  const [inputStatus, setInputStatus] = useState('OPERANTE');
   const [vendedorFiltro, setVendedorFiltro] = useState(null);
+  const [statusFiltro, setStatusFiltro] = useState(null);
   const [editingColabId, setEditingColabId] = useState(null);
   const [editingColabValue, setEditingColabValue] = useState('');
   const [ordenacao, setOrdenacao] = useState('padrao');
@@ -494,11 +513,11 @@ function App() {
       randomizadorEmoji: '👨‍👩‍👧‍👦',
     },
     bolsa: {
-      nome: 'Randomizador Jeffinho',
-      labelMensagem: 'o Crédito Jeffinho',
+      nome: 'SIAPE',
+      labelMensagem: 'o Crédito SIAPE',
       randomizadorKey: 'bolsa',
-      randomizadorNome: 'Jeffinho',
-      randomizadorEmoji: '🎯',
+      randomizadorNome: 'SIAPE',
+      randomizadorEmoji: '🏢',
     },
     renegociacao: {
       nome: 'Renegociação',
@@ -637,7 +656,9 @@ function App() {
     setActiveTab('painel');
     setInputColaborador('');
     setInputNivelFluxo(5);
+    setInputStatus('OPERANTE');
     setVendedorFiltro(null);
+    setStatusFiltro(null);
     setEditingColabId(null);
     setEditingColabValue('');
     setOrdenacao('padrao');
@@ -648,16 +669,30 @@ function App() {
     if (!value || !config) return;
     const colabValue = inputColaborador.trim();
     try {
-      await config.apiAdd(value, getAccessToken(), colabValue || null, inputNivelFluxo);
+      await config.apiAdd(value, getAccessToken(), colabValue || null, inputNivelFluxo, inputStatus);
       setInput('');
       setInputColaborador('');
       setInputNivelFluxo(5);
-      showToast(`Número ${formatarNumero(value)} adicionado (Nv. ${inputNivelFluxo})!`);
+      setInputStatus('OPERANTE');
+      showToast(`Número ${formatarNumero(value)} adicionado (${inputStatus})!`);
       fetchData();
       inputRef.current?.focus();
     } catch (err) {
       showToast('Erro ao adicionar número.', 'error');
       console.error(err);
+    }
+  };
+
+  const handleUpdateStatus = async (id, novoStatus) => {
+    if (!config) return;
+    setNumeros(prev => prev.map(n => n.id === id ? { ...n, status: novoStatus } : n));
+    try {
+      await config.apiUpdate(id, { status: novoStatus }, getAccessToken());
+      showToast(`Status atualizado para ${novoStatus}!`, 'success');
+    } catch (err) {
+      showToast(err.message || 'Erro ao atualizar status.', 'error');
+      console.error(err);
+      fetchData();
     }
   };
 
@@ -816,7 +851,7 @@ function App() {
       { key: 'sc1', label: 'SMS CLT', tipo: 'SMS', codigo: 'sc1', path: '/sms-clt', domain: 'https://sms.nhpfgts.com' },
     ],
     bolsa: [
-      { key: 'cj1', label: 'Randomizador Jeffinho', tipo: 'Principal', codigo: 'cj1', path: '/bolsa' },
+      { key: 'cj1', label: 'SIAPE', tipo: 'Principal', codigo: 'cj1', path: '/bolsa' },
       { key: 'cj3', label: 'Jeffinho CLT', tipo: 'Canal do Jefinho', codigo: 'cj3', path: '', domain: 'https://clt.canaldojefinho.com' },
       { key: 'cj2', label: 'Jeffinho TikTok', tipo: 'Canal do Jefinho', codigo: 'cj2', path: '', domain: 'https://canaldojefinhot.com' },
     ],
@@ -915,7 +950,18 @@ function App() {
     });
   }, [numeros, stats]);
 
-  // ── Filtrar e ordenar números por busca, vendedor e leads ──
+  // ── Resumo de contagem por status ──
+  const resumoStatus = useMemo(() => {
+    const counts = {};
+    STATUS_TELEFONE.forEach((st) => { counts[st.value] = 0; });
+    numeros.forEach((n) => {
+      const meta = getStatusMeta(n.status);
+      counts[meta.value] = (counts[meta.value] || 0) + 1;
+    });
+    return counts;
+  }, [numeros]);
+
+  // ── Filtrar e ordenar números por busca, vendedor, status e leads ──
   const numerosFiltrados = useMemo(() => {
     return numeros.filter((n) => {
       if (vendedorFiltro) {
@@ -924,6 +970,10 @@ function App() {
         } else {
           if (!n.colaborador || n.colaborador.trim().toLowerCase() !== vendedorFiltro.toLowerCase()) return false;
         }
+      }
+
+      if (statusFiltro) {
+        if (getStatusMeta(n.status).value !== statusFiltro) return false;
       }
 
       if (!searchTerm.trim()) return true;
@@ -946,7 +996,7 @@ function App() {
       }
       return a.id - b.id;
     });
-  }, [numeros, vendedorFiltro, searchTerm, ordenacao, stats]);
+  }, [numeros, vendedorFiltro, statusFiltro, searchTerm, ordenacao, stats]);
 
   // ── Exportar CSV ──
   const exportCSV = () => {
@@ -1108,7 +1158,7 @@ function App() {
                       <option value="garantia-veicular">Garantia Veicular</option>
                       <option value="inss">INSS</option>
                       <option value="bolsa-familia">Bolsa Família</option>
-                      <option value="bolsa">Randomizador Jeffinho</option>
+                      <option value="bolsa">SIAPE</option>
                       <option value="renegociacao">Renegociação</option>
                     </select>
                   </div>
@@ -1166,7 +1216,7 @@ function App() {
             <option value="garantia-veicular">Garantia Veicular</option>
             <option value="bolsa-familia">Bolsa Família</option>
             <option value="inss">INSS</option>
-            <option value="bolsa">Randomizador Jeffinho</option>
+            <option value="bolsa">SIAPE</option>
             <option value="renegociacao">Renegociação</option>
           </select>
         </div>
@@ -1735,7 +1785,7 @@ function App() {
                     {searchTerm && (
                       <button className="search-clear" onClick={() => setSearchTerm('')}>✕</button>
                     )}
-                    {(searchTerm || vendedorFiltro) && (
+                    {(searchTerm || vendedorFiltro || statusFiltro) && (
                       <span className="search-count">{numerosFiltrados.length} de {numeros.length}</span>
                     )}
                   </div>
@@ -1757,11 +1807,49 @@ function App() {
                 </div>
               )}
 
+              {/* Filtro Rápido por Status */}
+              {numeros.length > 0 && (
+                <div className="status-filter-bar">
+                  <button
+                    className={`status-filter-chip status-chip-all ${!statusFiltro ? 'active' : ''}`}
+                    onClick={() => setStatusFiltro(null)}
+                  >
+                    Todos ({numeros.length})
+                  </button>
+                  {STATUS_TELEFONE.map((st) => {
+                    const count = resumoStatus[st.value] || 0;
+                    const isSelected = statusFiltro === st.value;
+                    return (
+                      <button
+                        key={st.value}
+                        className={`status-filter-chip ${st.className} ${isSelected ? 'active' : ''}`}
+                        onClick={() => setStatusFiltro(isSelected ? null : st.value)}
+                        title={`Filtrar por status ${st.label}`}
+                      >
+                        <span className="status-chip-dot"></span>
+                        <span>{st.label}</span>
+                        <span className="status-chip-count">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {/* Filtro ativo aviso */}
-              {vendedorFiltro && (
+              {(vendedorFiltro || statusFiltro) && (
                 <div className="filtro-ativo-banner">
-                  <span>Exibindo telefones de <strong>{vendedorFiltro}</strong> ({numerosFiltrados.length} encontrado{numerosFiltrados.length !== 1 ? 's' : ''})</span>
-                  <button className="btn-remover-filtro-tag" onClick={() => setVendedorFiltro(null)}>Ver todos ✕</button>
+                  <span>
+                    Exibindo telefones
+                    {vendedorFiltro && <> de <strong>{vendedorFiltro}</strong></>}
+                    {statusFiltro && <> com status <strong>{statusFiltro}</strong></>}
+                    {' '}({numerosFiltrados.length} encontrado{numerosFiltrados.length !== 1 ? 's' : ''})
+                  </span>
+                  <button
+                    className="btn-remover-filtro-tag"
+                    onClick={() => { setVendedorFiltro(null); setStatusFiltro(null); }}
+                  >
+                    Ver todos ✕
+                  </button>
                 </div>
               )}
 
@@ -1808,6 +1896,16 @@ function App() {
                       onKeyDown={handleKeyDown}
                       className="input-colab-field"
                     />
+                    <select
+                      className={`select-status-input ${getStatusMeta(inputStatus).className}`}
+                      value={inputStatus}
+                      onChange={(e) => setInputStatus(e.target.value)}
+                      title="Status operacional inicial do telefone"
+                    >
+                      {STATUS_TELEFONE.map((st) => (
+                        <option key={st.value} value={st.value}>{st.label}</option>
+                      ))}
+                    </select>
                     <div className="input-slider-control" title="Ajuste a barra para definir a cadência do fluxo de leads">
                       <div className="input-slider-meta">
                         <span className="slider-label-title">Fluxo:</span>
@@ -1836,18 +1934,20 @@ function App() {
               )}
 
               <div className="numbers-list">
-                {numerosFiltrados.length === 0 && !searchTerm && !vendedorFiltro && (
+                {numerosFiltrados.length === 0 && !searchTerm && !vendedorFiltro && !statusFiltro && (
                   <div className="empty-msg">Nenhum número cadastrado. Adicione acima.</div>
                 )}
-                {numerosFiltrados.length === 0 && (searchTerm || vendedorFiltro) && (
+                {numerosFiltrados.length === 0 && (searchTerm || vendedorFiltro || statusFiltro) && (
                   <div className="empty-msg">
                     Nenhum número encontrado
                     {searchTerm && ` para "${searchTerm}"`}
-                    {vendedorFiltro && ` para o vendedor "${vendedorFiltro}"`}.
+                    {vendedorFiltro && ` para o vendedor "${vendedorFiltro}"`}
+                    {statusFiltro && ` com status "${statusFiltro}"`}.
                   </div>
                 )}
                 {numerosFiltrados.map((n, idx) => {
                   const st = getNumeroStats(n.numero);
+                  const statusMeta = getStatusMeta(n.status);
                   const percent = maxCliques > 0 ? (st.total / maxCliques) * 100 : 0;
                   const isAtivo = n.ativo !== false;
                   const semClique = isAtivo && st.total === 0;
@@ -1860,7 +1960,7 @@ function App() {
                     : 0;
                   const mostrarWarn = semClique && med >= 5;
                   return (
-                    <div key={n.id} className={`number-item ${!isAtivo ? 'number-item-paused' : ''} ${mostrarWarn ? 'number-item-warn' : ''}`}>
+                    <div key={n.id} className={`number-item ${!isAtivo ? 'number-item-paused' : ''} ${mostrarWarn ? 'number-item-warn' : ''} ${statusMeta.value === 'BANIDO' ? 'number-item-banned' : ''}`}>
                       <span className="num-index">{idx + 1}.</span>
                       <div className="num-info">
                         <div className="num-top-row">
@@ -1899,6 +1999,25 @@ function App() {
                                 <span className="colab-icon">👤</span>
                                 <span className="colab-text">{n.colaborador || 'Atribuir vendedor'}</span>
                                 {canEdit && <span className="colab-edit-icon" title="Editar">✏️</span>}
+                              </span>
+                            )}
+
+                            {/* Seletor / Badge de Status do Telefone */}
+                            {canEdit ? (
+                              <select
+                                className={`select-status-badge ${statusMeta.className}`}
+                                value={statusMeta.value}
+                                onChange={(e) => handleUpdateStatus(n.id, e.target.value)}
+                                title="Alterar status operacional do telefone"
+                              >
+                                {STATUS_TELEFONE.map((s) => (
+                                  <option key={s.value} value={s.value}>{s.label}</option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span className={`static-status-badge ${statusMeta.className}`}>
+                                <span className="status-chip-dot"></span>
+                                {statusMeta.label}
                               </span>
                             )}
 

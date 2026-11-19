@@ -3932,7 +3932,8 @@ body.light .top-bar {
 
   .input-num-field,
   .input-colab-field,
-  .select-nivel-fluxo-input {
+  .select-nivel-fluxo-input,
+  .select-status-input {
     width: 100%;
   }
 
@@ -4103,5 +4104,163 @@ body.light .top-bar {
 }
 .range-fluxo-5::-webkit-slider-thumb { background: #6366f1; }
 .range-fluxo-5::-moz-range-thumb { background: #6366f1; }
+
+/* ── Status Operacionais dos Telefones (7 cores distintas) ── */
+.status-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.status-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--border);
+  background: rgba(140, 150, 170, 0.08);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.status-filter-chip:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+}
+
+.status-filter-chip.active {
+  box-shadow: 0 0 0 2px currentColor;
+  filter: brightness(1.15);
+}
+
+.status-chip-all {
+  background: rgba(140, 150, 170, 0.1);
+  color: var(--text-primary);
+}
+
+.status-chip-all.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+.status-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.status-chip-count {
+  opacity: 0.75;
+  font-weight: 600;
+}
+
+.select-status-input {
+  min-width: 135px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s, filter 0.2s;
+}
+
+.select-status-badge {
+  padding: 4px 9px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  outline: none;
+  border-width: 1px;
+  border-style: solid;
+  transition: all 0.2s ease;
+}
+
+.select-status-badge:hover {
+  filter: brightness(1.12);
+}
+
+.select-status-input option,
+.select-status-badge option {
+  background: var(--bg-card, #1a1f2e);
+  color: var(--text-primary, #f1f5f9);
+  font-weight: 600;
+}
+
+.static-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border-width: 1px;
+  border-style: solid;
+}
+
+.number-item-banned {
+  border-left: 3px solid #ef4444 !important;
+  opacity: 0.8;
+}
+
+/* Cores individuais dos 7 status */
+.status-operante {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.status-standby {
+  background: rgba(100, 116, 139, 0.16);
+  color: #94a3b8;
+  border-color: rgba(100, 116, 139, 0.4);
+}
+
+.status-aquecendo {
+  background: rgba(249, 115, 22, 0.14);
+  color: #f97316;
+  border-color: rgba(249, 115, 22, 0.4);
+}
+
+.status-alta {
+  background: rgba(59, 130, 246, 0.14);
+  color: #3b82f6;
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
+.status-media {
+  background: rgba(168, 85, 247, 0.14);
+  color: #a855f7;
+  border-color: rgba(168, 85, 247, 0.4);
+}
+
+.status-baixa {
+  background: rgba(234, 179, 8, 0.14);
+  color: #eab308;
+  border-color: rgba(234, 179, 8, 0.4);
+}
+
+.status-banido {
+  background: rgba(239, 68, 68, 0.16);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
 
 
