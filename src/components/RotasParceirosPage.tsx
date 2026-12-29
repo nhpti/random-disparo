@@ -12,7 +12,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { gerarMensagemPadrao, PRODUTOS_ROTAS } from '../config/produtos';
+import { formatarUrlRota, gerarMensagemPadrao, PRODUTOS_ROTAS } from '../config/produtos';
 import { getProductTheme, PRODUCT_THEMES } from '../config/productTheme';
 import {
   addRotaParceiro,
@@ -50,6 +50,7 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
   const [edicaoId, setEdicaoId] = useState<number | null>(null);
   const [parceiro, setParceiro] = useState('');
   const [origem, setOrigem] = useState('');
+  const [semOrigem, setSemOrigem] = useState(false);
   const [produto, setProduto] = useState('fgts');
   const [template, setTemplate] = useState('');
   const [templateManual, setTemplateManual] = useState(false);
@@ -67,49 +68,66 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
     setEdicaoId(null);
     setParceiro('');
     setOrigem('');
+    setSemOrigem(false);
     setProduto('fgts');
     setTemplateManual(false);
-    setTemplate(gerarMensagemPadrao('', 'fgts', ''));
+    setTemplate(gerarMensagemPadrao('', 'fgts', '', false));
     setShowModal(true);
   };
 
   const handleEditar = (r: RotaParceiro) => {
+    const isSemOrigem = !r.codigo_origem || !r.codigo_origem.trim();
     setEdicaoId(r.id);
     setParceiro(r.nome_parceiro);
-    setOrigem(r.codigo_origem);
+    setOrigem(r.codigo_origem || '');
+    setSemOrigem(isSemOrigem);
     setProduto(r.produto);
     setTemplateManual(true);
     setTemplate(
-      r.mensagem_template || gerarMensagemPadrao(r.nome_parceiro, r.produto, r.codigo_origem)
+      r.mensagem_template ||
+        gerarMensagemPadrao(r.nome_parceiro, r.produto, r.codigo_origem || '', isSemOrigem)
     );
     setShowModal(true);
   };
 
   const handleMudarParceiro = (val: string) => {
     setParceiro(val);
-    if (!templateManual) setTemplate(gerarMensagemPadrao(val, produto, origem));
+    if (!templateManual) setTemplate(gerarMensagemPadrao(val, produto, origem, semOrigem));
   };
 
   const handleMudarOrigem = (val: string) => {
     setOrigem(val);
-    if (!templateManual) setTemplate(gerarMensagemPadrao(parceiro, produto, val));
+    if (!templateManual) setTemplate(gerarMensagemPadrao(parceiro, produto, val, semOrigem));
+  };
+
+  const handleToggleSemOrigem = (checked: boolean) => {
+    setSemOrigem(checked);
+    const novaOrigem = checked ? '' : origem;
+    if (checked) setOrigem('');
+    if (!templateManual) {
+      setTemplate(gerarMensagemPadrao(parceiro, produto, novaOrigem, checked));
+    }
   };
 
   const handleMudarProduto = (prodKey: string) => {
     setProduto(prodKey);
-    if (!templateManual) setTemplate(gerarMensagemPadrao(parceiro, prodKey, origem));
+    if (!templateManual) setTemplate(gerarMensagemPadrao(parceiro, prodKey, origem, semOrigem));
   };
 
   const handleSave = async () => {
-    if (!parceiro.trim() || !origem.trim()) {
-      showToast('Nome do parceiro e código de origem são obrigatórios.', 'error');
+    if (!parceiro.trim()) {
+      showToast('Nome do parceiro é obrigatório.', 'error');
+      return;
+    }
+    if (!semOrigem && !origem.trim()) {
+      showToast('Informe o código de origem ou marque a opção "Sem código de origem".', 'error');
       return;
     }
     setSaving(true);
     try {
       const payload = {
         nome_parceiro: parceiro,
-        codigo_origem: origem,
+        codigo_origem: semOrigem ? '' : origem,
         produto,
         mensagem_template: template,
       };
@@ -159,7 +177,7 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
     const matchesSearch =
       !termo ||
       r.nome_parceiro.toLowerCase().includes(termo) ||
-      r.codigo_origem.toLowerCase().includes(termo);
+      (r.codigo_origem || '').toLowerCase().includes(termo);
     const matchesFiltro = filtroProduto === 'todos' || r.produto === filtroProduto;
     return matchesSearch && matchesFiltro;
   });
@@ -230,9 +248,11 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
               </thead>
               <tbody className="divide-y divide-slate-200/70">
                 {rotasFiltradas.map((r) => {
-                  const linkFormatado = `${window.location.origin}/r/${r.produto}/${encodeURIComponent(
-                    r.nome_parceiro.toLowerCase().replace(/\s+/g, '-')
-                  )}/${r.codigo_origem}`;
+                  const linkFormatado = formatarUrlRota(r);
+                  const slugParceiro = r.nome_parceiro.trim().toLowerCase().replace(/\s+/g, '-');
+                  const caminhoCurto = r.codigo_origem?.trim()
+                    ? `/r/${r.produto}/${r.codigo_origem}`
+                    : `/r/${r.produto}/${slugParceiro}`;
                   const prodInfo = PRODUTOS_ROTAS[r.produto] || {
                     nome: r.produto.toUpperCase(),
                     randomizadorKey: 'fgts' as const,
@@ -261,11 +281,15 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
                         </div>
                       </td>
                       <td className="px-5 py-3.5">
-                        <span
-                          className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md border ${theme.badge}`}
-                        >
-                          {r.codigo_origem}
-                        </span>
+                        {r.codigo_origem?.trim() ? (
+                          <span
+                            className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md border ${theme.badge}`}
+                          >
+                            {r.codigo_origem}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400 font-medium">—</span>
+                        )}
                       </td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -281,7 +305,7 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
                       </td>
                       <td className="px-5 py-3.5">
                         <span className="font-mono text-xs text-slate-500">
-                          /r/{r.produto}/{r.codigo_origem}
+                          {caminhoCurto}
                         </span>
                       </td>
                       <td className="px-5 py-3.5">
@@ -396,16 +420,29 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
 
           {/* Campo 2: Origem */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-              Código de Origem
-            </label>
-            <input
-              type="text"
-              placeholder="Ex: i8"
-              value={origem}
-              onChange={(e) => handleMudarOrigem(e.target.value)}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#004BD4] focus:ring-2 focus:ring-[#004BD4]/15 transition-all"
-            />
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                Código de Origem
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={semOrigem}
+                  onChange={(e) => handleToggleSemOrigem(e.target.checked)}
+                  className="w-3.5 h-3.5 rounded border-slate-300 text-[#004BD4] focus:ring-[#004BD4]/25 cursor-pointer"
+                />
+                <span>Não informar código de origem</span>
+              </label>
+            </div>
+            {!semOrigem && (
+              <input
+                type="text"
+                placeholder="Ex: i8"
+                value={origem}
+                onChange={(e) => handleMudarOrigem(e.target.value)}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#004BD4] focus:ring-2 focus:ring-[#004BD4]/15 transition-all"
+              />
+            )}
           </div>
 
           {/* Campo 3: Produto / Randomizador */}
@@ -426,7 +463,7 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
                 Template de Mensagem WhatsApp
               </label>
               <span className="text-[10px] text-slate-400 font-mono">
-                &#123;origem&#125; · &#123;parceiro&#125;
+                {semOrigem ? '{parceiro}' : '{origem} · {parceiro}'}
               </span>
             </div>
             <textarea
@@ -436,7 +473,11 @@ export function RotasParceirosPage({ showToast }: RotasParceirosPageProps) {
                 setTemplateManual(true);
                 setTemplate(e.target.value);
               }}
-              placeholder="({origem}) Olá, vim através do {parceiro} e quero saber mais sobre o produto..."
+              placeholder={
+                semOrigem
+                  ? 'Olá, vim através do site da Novo Horizonte e quero saber mais sobre as modalidades de crédito.'
+                  : '({origem}) Olá, vim através do {parceiro} e quero saber mais sobre o produto...'
+              }
               className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#004BD4] focus:ring-2 focus:ring-[#004BD4]/15 font-sans transition-all leading-relaxed"
             />
           </div>

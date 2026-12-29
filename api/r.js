@@ -29,15 +29,17 @@ module.exports = async function handler(req, res) {
 
   try {
     // 1. Buscar a rota do parceiro cadastrada ou usar defaults
-    let mensagemTemplate = '({origem}) Olá! Quero saber mais informações.';
+    let mensagemTemplate = origemKey
+      ? '({origem}) Olá! Quero saber mais informações.'
+      : 'Olá! Quero saber mais informações.';
     let tabelaAlvo = MAPA_PRODUTOS_TABELAS[prodKey] || 'numeros';
+    let rota = null;
 
     // Determina o código de origem candidato (pode estar em origem, parceiro ou produto)
     const codigoBusca = origemKey || parceiroKey || prodKey;
 
     if (codigoBusca) {
       // Tenta buscar primeiro combinando código de origem + produto específico
-      let rota = null;
       if (prodKey) {
         const { data: rotaProd } = await supabase
           .from('rotas_parceiros')
@@ -65,32 +67,63 @@ module.exports = async function handler(req, res) {
 
         if (rotaGenerica) rota = rotaGenerica;
       }
+    }
 
-      if (rota) {
-        if (rota.mensagem_template && rota.mensagem_template.trim()) {
-          mensagemTemplate = rota.mensagem_template;
-        }
-        if (rota.produto && MAPA_PRODUTOS_TABELAS[rota.produto]) {
-          tabelaAlvo = MAPA_PRODUTOS_TABELAS[rota.produto];
-        }
+    // Se não encontrou por codigo_origem e veio parceiro (rota sem código de origem), busca pelo slug do parceiro
+    if (!rota && parceiroKey) {
+      let query = supabase
+        .from('rotas_parceiros')
+        .select('*')
+        .eq('ativo', true)
+        .order('criado_em', { ascending: false });
+
+      if (prodKey) {
+        query = query.eq('produto', prodKey);
+      }
+
+      const { data: rotasCandidatas } = await query;
+      if (Array.isArray(rotasCandidatas)) {
+        const slugAlvo = decodeURIComponent(parceiroKey).toLowerCase().trim();
+        rota =
+          rotasCandidatas.find((r) => {
+            const slugRota = (r.nome_parceiro || '').trim().toLowerCase().replace(/\s+/g, '-');
+            return slugRota === slugAlvo;
+          }) || null;
       }
     }
 
+    if (rota) {
+      if (rota.mensagem_template && rota.mensagem_template.trim()) {
+        mensagemTemplate = rota.mensagem_template;
+      }
+      if (rota.produto && MAPA_PRODUTOS_TABELAS[rota.produto]) {
+        tabelaAlvo = MAPA_PRODUTOS_TABELAS[rota.produto];
+      }
+    }
+
+    // Código de origem efetivo (vazio quando a rota foi cadastrada sem código de origem)
+    const codigoOrigemEfetivo = rota ? (rota.codigo_origem || '').trim() : origemKey;
+
     // 2. Substituir variáveis no template ({origem}, (origem), {parceiro}, {produto})
     let mensagemFinal = mensagemTemplate
-      .replace(/\{origem\}/gi, codigoBusca)
-      .replace(/\(origem\)/gi, codigoBusca ? `(${codigoBusca})` : '')
-      .replace(/\{parceiro\}/gi, parceiroKey)
-      .replace(/\{produto\}/gi, prodKey);
+      .replace(/\(\{origem\}\)\s*/gi, codigoOrigemEfetivo ? `(${codigoOrigemEfetivo}) ` : '')
+      .replace(/\{origem\}/gi, codigoOrigemEfetivo)
+      .replace(/\(origem\)\s*/gi, codigoOrigemEfetivo ? `(${codigoOrigemEfetivo}) ` : '')
+      .replace(/\{parceiro\}/gi, rota?.nome_parceiro || parceiroKey)
+      .replace(/\{produto\}/gi, prodKey)
+      .trim();
 
-    // Garante que o código de origem fique formatado uma única vez
-    if (codigoBusca && !mensagemFinal.includes(`(${codigoBusca})`)) {
-      mensagemFinal = `(${codigoBusca}) ${mensagemFinal}`;
+    // Garante que o código de origem fique formatado uma única vez (somente se existir)
+    if (codigoOrigemEfetivo && !mensagemFinal.includes(`(${codigoOrigemEfetivo})`)) {
+      mensagemFinal = `(${codigoOrigemEfetivo}) ${mensagemFinal}`;
     }
 
     // Remove eventual parêntese duplo acidental
-    if (codigoBusca) {
-      mensagemFinal = mensagemFinal.replace(new RegExp(`\\(\\(${codigoBusca}\\)\\)`, 'gi'), `(${codigoBusca})`);
+    if (codigoOrigemEfetivo) {
+      mensagemFinal = mensagemFinal.replace(
+        new RegExp(`\\(\\(${codigoOrigemEfetivo}\\)\\)`, 'gi'),
+        `(${codigoOrigemEfetivo})`
+      );
     }
 
     const textParam = `?text=${encodeURIComponent(mensagemFinal)}`;

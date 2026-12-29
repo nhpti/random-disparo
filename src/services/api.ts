@@ -197,7 +197,7 @@ export async function getRotasParceiros(): Promise<RotaParceiro[]> {
 
 export async function addRotaParceiro(dados: RotaParceiroPayload): Promise<RotaParceiro> {
   const { nome_parceiro, codigo_origem, produto, mensagem_template } = dados;
-  if (!nome_parceiro || !codigo_origem || !produto || !mensagem_template) {
+  if (!nome_parceiro || !produto || !mensagem_template) {
     throw new Error('Preencha todos os campos obrigatórios.');
   }
 
@@ -205,7 +205,7 @@ export async function addRotaParceiro(dados: RotaParceiroPayload): Promise<RotaP
     .from('rotas_parceiros')
     .insert({
       nome_parceiro: nome_parceiro.trim(),
-      codigo_origem: codigo_origem.trim().toLowerCase(),
+      codigo_origem: (codigo_origem || '').trim().toLowerCase(),
       produto: produto.trim().toLowerCase(),
       mensagem_template: mensagem_template.trim(),
       ativo: true,

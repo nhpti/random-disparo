@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Copy, ExternalLink, Link2 } from 'lucide-react';
-import { LINKS_POR_PRODUTO, PRODUTOS_ROTAS } from '../../config/produtos';
+import { formatarUrlRota, LINKS_POR_PRODUTO, PRODUTOS_ROTAS } from '../../config/produtos';
 import { getProductTheme, resolveRandomizadorKey } from '../../config/productTheme';
 import { getRotasParceiros } from '../../services/api';
 import type { ProdutoKey } from '../../types';
@@ -144,9 +144,7 @@ export function LinksTab({ produto, showToast }: LinksTabProps) {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {rotasDoProduto.map((rota) => {
-              const url = `${window.location.origin}/r/${rota.produto}/${encodeURIComponent(
-                rota.nome_parceiro.toLowerCase().replace(/\s+/g, '-')
-              )}/${rota.codigo_origem}`;
+              const url = formatarUrlRota(rota);
               const copyKey = `rota-${rota.id}`;
               const isCopied = copiedKey === copyKey;
               const prodNome =
@@ -173,9 +171,11 @@ export function LinksTab({ produto, showToast }: LinksTabProps) {
                           </span>
                         )}
                       </div>
-                      <span className="font-mono text-[11px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
-                        {rota.codigo_origem}
-                      </span>
+                      {rota.codigo_origem?.trim() && (
+                        <span className="font-mono text-[11px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
+                          {rota.codigo_origem}
+                        </span>
+                      )}
                     </div>
                     <strong className="block text-sm font-bold text-slate-800">
                       {rota.nome_parceiro}

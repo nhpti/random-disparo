@@ -119,10 +119,33 @@ export const LINKS_POR_PRODUTO: Record<ProdutoKey, LinkDisparo[]> = {
   ],
 };
 
-export function gerarMensagemPadrao(parceiro: string, prodKey: string, origem: string): string {
+export function gerarMensagemPadrao(
+  parceiro: string,
+  prodKey: string,
+  origem: string,
+  semOrigem = false
+): string {
   const nomeParceiro = parceiro?.trim() ? parceiro.trim() : '{parceiro}';
-  const codigoOrigem = origem?.trim() ? `(${origem.trim()})` : '({origem})';
   const prodInfo = PRODUTOS_ROTAS[prodKey];
   const produtoTexto = prodInfo ? prodInfo.labelMensagem : 'o produto';
+  if (semOrigem) {
+    return `Olá, vim através do ${nomeParceiro} e quero saber mais sobre ${produtoTexto}.`;
+  }
+  const codigoOrigem = origem?.trim() ? `(${origem.trim()})` : '({origem})';
   return `${codigoOrigem} Olá, vim através do ${nomeParceiro} e quero saber mais sobre ${produtoTexto}.`;
+}
+
+export function formatarUrlRota(rota: {
+  produto: string;
+  nome_parceiro: string;
+  codigo_origem?: string | null;
+}): string {
+  const slugParceiro = encodeURIComponent(
+    rota.nome_parceiro.trim().toLowerCase().replace(/\s+/g, '-')
+  );
+  const origemLimpa = (rota.codigo_origem || '').trim();
+  if (origemLimpa) {
+    return `${window.location.origin}/r/${rota.produto}/${slugParceiro}/${origemLimpa}`;
+  }
+  return `${window.location.origin}/r/${rota.produto}/${slugParceiro}`;
 }
